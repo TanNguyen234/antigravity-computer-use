@@ -1,0 +1,16 @@
+# antigravity-computer-use
+
+> High-speed Windows desktop GUI automation plugin and hardened MCP wrapper for Cua Driver (`cua-driver`).
+
+## Key Capabilities
+- **Background UIA Control**: Operates Win32, UWP/AppX (`ApplicationFrameHost`), WinUI3, and Electron apps via `element_token`, `invoke_menu`, and `set_value` without stealing cursor focus.
+- **Batched Execution**: `run_steps` and sandboxed QuickJS `run_script` templates cut multi-step workflows from dozens of LLM turns to a single call.
+- **Vietnamese & IME-Safe Entry**: Deterministic ordering (`set_value` -> `clipboard_write` + `Ctrl+V` -> paced `type_text`) avoids UniKey/EVKey accent corruption.
+- **Desktop-Scoped MCP Wrapper**: Exposes 36 focused desktop tools out of `cua-driver`'s 63 raw tools by filtering out browser and unused recording/cursor bloat.
+- **3-Tier PreToolUse Safety Gate**: Permanently blocks password managers, banking/crypto apps, UAC/`regedit`/Admin terminals, dangerous hotkeys (`Win+R`, `Alt+F4`, `Shift+Delete`, including inside QuickJS `run_script`), and enforces once-per-conversation approval for mutating actions.
+- **Auditable Win32 Glass Border Overlay**: Pure C# source (`scripts/overlay/agy-border-overlay.cs`) auto-compiled locally on Windows via built-in `csc.exe`; tracks Z-order strictly above the target window without `WS_EX_TOPMOST`.
+
+## Links
+- Repository: https://github.com/TanNguyen234/antigravity-computer-use
+- Companion Browser Plugin: https://github.com/TanNguyen234/antigravity-browser-use
+- Underlying Driver: https://github.com/trycua/cua

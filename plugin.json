@@ -1,0 +1,21 @@
+{
+  "name": "computer-use",
+  "displayName": "Computer Use (Windows Desktop)",
+  "version": "1.0.0",
+  "description": "High-speed Windows desktop GUI automation via Cua Driver: background UIA element_token control, batched run_steps/run_script execution, Vietnamese/IME-safe input, HiDPI zoom grounding, Win32 glass border overlay, and hardened 3-tier PreToolUse safety gate.",
+  "logo": "assets/logo.svg",
+  "author": {
+    "name": "Tan Nguyen",
+    "url": "https://github.com/TanNguyen234"
+  },
+  "homepage": "https://github.com/TanNguyen234/antigravity-computer-use",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/TanNguyen234/antigravity-computer-use"
+  },
+  "suggestedPrompts": [
+    "List currently open desktop windows using Computer Use",
+    "Inspect the UI accessibility tree of Notepad without clicking anything",
+    "Automate a multi-step Windows desktop workflow in the background using run_steps"
+  ]
+}

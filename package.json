@@ -1,0 +1,29 @@
+{
+  "name": "antigravity-computer-use",
+  "version": "1.0.0",
+  "description": "High-speed Windows desktop GUI automation plugin and hardened MCP wrapper for Cua Driver.",
+  "type": "module",
+  "scripts": {
+    "test": "node scripts/test-cua-desktop-wrapper.mjs && node scripts/test-pre-tool-use.mjs"
+  },
+  "keywords": [
+    "antigravity",
+    "antigravity-plugin",
+    "mcp",
+    "model-context-protocol",
+    "computer-use",
+    "cua-driver",
+    "windows-automation",
+    "uiautomation",
+    "ai-agents"
+  ],
+  "author": "Tan Nguyen <tanntd.2005@gmail.com>",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/TanNguyen234/antigravity-computer-use.git"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

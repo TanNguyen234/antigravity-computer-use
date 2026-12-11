@@ -1,0 +1,11 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.TanNguyen234/antigravity-computer-use",
+  "title": "Antigravity Computer Use (Windows Desktop Cua Wrapper)",
+  "description": "Hardened, desktop-scoped MCP wrapper and Antigravity plugin for cua-driver featuring background UIA batching, 3-tier PreToolUse safety gates, and an auto-compiled Win32 focus border overlay.",
+  "repository": {
+    "url": "https://github.com/TanNguyen234/antigravity-computer-use",
+    "source": "github"
+  },
+  "version": "1.0.0"
+}
