@@ -17,6 +17,9 @@
     <img src="https://img.shields.io/badge/dependencies-0%20npm-10B981.svg" alt="0 dependency npm" />
     <img src="https://img.shields.io/badge/platform-Windows%2010%2F11%20%7C%20macOS%20%7C%20Linux-64748B.svg" alt="Nền tảng" />
   </p>
+  <p>
+    <img src="assets/banner.png" alt="Banner giới thiệu antigravity-computer-use" width="100%" />
+  </p>
 </div>
 
 ---
