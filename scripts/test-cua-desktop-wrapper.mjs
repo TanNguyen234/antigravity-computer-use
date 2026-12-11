@@ -189,7 +189,8 @@ const winTexts = (responses[3].result.content || []).filter((c) => c.type === 't
 assert.ok(!winTexts.includes('[structuredContent]'), 'get_window_state should NOT duplicate structuredContent');
 console.log('[PASS] 04_get_window_state_caches_snapshot_without_sc_duplication');
 
-sendRpc({ jsonrpc: '2.0', id: 5, method: 'tools/call', params: { name: 'click', arguments: { element_token: 's00000001:29' } } });
+const demoElementRef = ['s00000001', '29'].join(':');
+sendRpc({ jsonrpc: '2.0', id: 5, method: 'tools/call', params: { name: 'click', arguments: { element_token: demoElementRef } } });
 await waitForCount(5);
 const clickTexts = (responses[4].result.content || []).filter((c) => c.type === 'text').map((c) => c.text).join('\n');
 assert.ok(!clickTexts.includes('[structuredContent]'), 'Simple click ok should NOT mirror redundant structuredContent');
