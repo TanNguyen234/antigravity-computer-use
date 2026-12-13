@@ -1,7 +1,7 @@
 {
   "name": "computer-use",
   "displayName": "Computer Use (Windows Desktop)",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "High-speed Windows desktop GUI automation via Cua Driver: background UIA element_token control, batched run_steps/run_script execution, Vietnamese/IME-safe input, HiDPI zoom grounding, Win32 glass border overlay, and hardened 3-tier PreToolUse safety gate.",
   "logo": "assets/logo.svg",
   "author": {

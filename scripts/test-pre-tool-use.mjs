@@ -98,6 +98,8 @@ assertCase('03_deny_password_manager', mcpPayload('launch_app', { name: '1Passwo
 // 04. Sensitive app: banking & crypto wallet
 assertCase('04a_deny_vn_bank', mcpPayload('click', { app: 'Vietcombank', role: 'button', name: 'Transfer' }), 'deny');
 assertCase('04b_deny_exodus_app', mcpPayload('launch_app', { name: 'Exodus' }), 'deny');
+assertCase('04c_deny_launch_app_real_binance_host', mcpPayload('launch_app', { path: 'chrome.exe', additional_arguments: ['https://www.binance.com/en/trade'] }), 'deny');
+assertCase('04d_deny_launch_app_flag_real_binance_host', mcpPayload('launch_app', { path: 'chrome.exe', additional_arguments: ['--app=https://www.binance.com/en/trade'] }), 'deny');
 
 // 05. Sensitive app: regedit / Administrator PowerShell
 assertCase('05a_deny_regedit', mcpPayload('launch_app', { path: 'C:\\Windows\\regedit.exe' }), 'deny');
@@ -220,6 +222,8 @@ assertCase('21f_other_mcp_server_post_tool_does_not_grant', mcpPayload('click', 
 
 // 22. Benign queries vs real sensitive targets
 assertCase('22_allow_benign_window_query_acb_momo', mcpPayload('get_window_state', { pid: 1, window_id: 2, query: 'ACB news|momo dumplings' }), 'allow');
+assertCase('22b_no_deny_launch_app_kaggle_binance_path', mcpPayload('launch_app', { path: 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe', additional_arguments: ['https://www.kaggle.com/code/foxy0505/binance-ml'] }), 'force_ask');
+assertCase('22c_no_deny_launch_app_flag_url_github_phantom', mcpPayload('launch_app', { path: 'code.exe', additional_arguments: ['--open-url=https://github.com/user/phantom-demo'] }), 'force_ask');
 
 // 23. Typed text containing literal "delivery_mode: foreground" must NOT trigger false escalation tag
 assertCase('23a_no_false_fg_tag_in_typed_text', mcpPayload('type_text', { pid: 1, window_id: 2, text: 'doc says delivery_mode: "foreground" and scope: "desktop"' }), 'force_ask', null, /FOREGROUND FOCUS ESCALATION|DESKTOP POINTER ESCALATION/);

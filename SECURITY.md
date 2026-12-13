@@ -6,7 +6,7 @@
 
 1. **Tier 1 (Permanent Deny — Never Bypassed by Conversation Grants)**:
    - Password managers (1Password, Bitwarden, KeePass/KeePassXC, LastPass, Dashlane, NordPass, Proton Pass, Enpass, RoboForm, Vaultwarden, Windows Credential Manager).
-   - Banking, payment, and crypto wallet apps/targets.
+   - Banking, payment, and crypto wallet apps/targets (URLs passed via `url`/`urls` or `launch_app.additional_arguments` are inspected by hostname so benign paths are not false-denied).
    - Privilege-escalation & system-admin targets (`regedit`, UAC, `secpol.msc`, `gpedit.msc`, Windows Security/Defender, Task Manager, `Administrator:` Command Prompt/PowerShell).
    - Dangerous shortcuts (`Win+R`, `Win+X`, `Win+L`, `Alt+F4`, `Ctrl+Alt+Delete`, `Ctrl+Shift+Esc`, `Shift+Delete`), inspected recursively across top-level calls, `run_steps` shorthand/standard arrays, and QuickJS `run_script` strings.
    - Dangerous URL schemes (`javascript:`, `vbscript:`, `data:text/html`, `ms-msdt:`, `search-ms:`) in `launch_app`.

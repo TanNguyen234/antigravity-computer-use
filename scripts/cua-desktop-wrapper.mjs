@@ -246,8 +246,25 @@ const HIDDEN_DESKTOP_TOOLS = new Set([
   'set_agent_cursor_badge', 'get_agent_cursor_state', 'debug_window_info', 'get_guide',
 ]);
 
-function resolveHwndFromArgs(toolName, args) {
-  if (!args || typeof args !== 'object') return 0;
+function resolveHwndFromStep(step, depth) {
+  if (!step || typeof step !== 'object' || Array.isArray(step) || depth > 4) return 0;
+  let hwnd = resolveHwndFromArgs('', step, depth + 1);
+  if (hwnd) return hwnd;
+  if (step.args && typeof step.args === 'object') {
+    hwnd = resolveHwndFromArgs('', step.args, depth + 1);
+    if (hwnd) return hwnd;
+  }
+  for (const val of Object.values(step)) {
+    if (val && typeof val === 'object' && !Array.isArray(val)) {
+      hwnd = resolveHwndFromArgs('', val, depth + 1);
+      if (hwnd) return hwnd;
+    }
+  }
+  return 0;
+}
+
+function resolveHwndFromArgs(toolName, args, depth = 0) {
+  if (!args || typeof args !== 'object' || depth > 4) return 0;
   let hwnd = toPositiveInt(args.window_id) || (args.target ? toPositiveInt(args.target.window_id) : 0);
   if (!hwnd && typeof args.element_token === 'string') {
     const snap = args.element_token.split(':')[0];
@@ -258,13 +275,11 @@ function resolveHwndFromArgs(toolName, args) {
   }
   if (!hwnd && Array.isArray(args.steps)) {
     for (const st of args.steps) {
-      if (!st || typeof st !== 'object') continue;
-      const inner = st.args || st[Object.keys(st)[0]] || st;
-      hwnd = resolveHwndFromArgs(toolName, inner);
+      hwnd = resolveHwndFromStep(st, depth);
       if (hwnd) break;
     }
   }
-  if (!hwnd && (toolName === 'run_steps' || toolName === 'run_script')) {
+  if (!hwnd && depth === 0 && (toolName === 'run_steps' || toolName === 'run_script')) {
     hwnd = lastActiveHwnd;
   }
   return hwnd;
@@ -332,7 +347,7 @@ function tryParseJson(str) {
 function indexWindowEntry(win) {
   if (!win || typeof win !== 'object') return;
   const hwnd = toPositiveInt(win.window_id);
-  const pid = toPositiveInt(win.pid);
+  const pid = toPositiveInt(win.pid) || toPositiveInt(win.launched_pid) || toPositiveInt(win.app_pid);
   if (hwnd && pid) {
     lruSet(pidToHwnd, pid, hwnd);
   }
@@ -463,7 +478,7 @@ function handleServerMsg(msg) {
     if (mPid) pid = toPositiveInt(mPid[1]);
   }
   if (!snap) {
-    const mSnap = txt.match(/"?snapshot_id"?\s*[=:]\s*"?(s[0-9a-f]{8})"?/i);
+    const mSnap = txt.match(/"?snapshot_id"?\s*[=:]\s*"?([a-zA-Z0-9_-]{2,48})"?/i);
     if (mSnap) snap = mSnap[1];
   }
 
@@ -495,11 +510,26 @@ const HIGH_VALUE_SC_KEYS = [
   'next_call', 'error', 'refusal', 'elements', 'matches',
 ];
 
+const SC_PRIORITY_KEYS = [
+  'status', 'ok', 'error', 'refusal', 'next_call',
+  'window_id', 'pid', 'snapshot_id', 'session',
+];
+
+function looksLikeBase64Blob(str, keyHint = '') {
+  if (typeof str !== 'string' || str.length <= 1500) return false;
+  if (/^data:image\/[a-z0-9.+-]+;base64,/i.test(str)) return true;
+  if (/image|screenshot|png|jpeg|jpg|webp|base64|data/i.test(keyHint)) {
+    const sample = str.slice(0, 512).replace(/[\r\n]/g, '');
+    return sample.length >= 256 && /^[A-Za-z0-9+/=_-]+$/.test(sample);
+  }
+  return false;
+}
+
 function sanitizeStructuredContent(value, keyHint = '') {
   if (value === null || value === undefined) return undefined;
   if (typeof value === 'string') {
     if (value.length === 0) return undefined;
-    if (value.length > 1500 && /image|screenshot|png|base64|data/i.test(keyHint)) {
+    if (looksLikeBase64Blob(value, keyHint)) {
       return '[omitted base64]';
     }
     return value;
@@ -520,6 +550,22 @@ function sanitizeStructuredContent(value, keyHint = '') {
     return Object.keys(out).length > 0 ? out : undefined;
   }
   return value;
+}
+
+function reorderPriorityKeys(obj) {
+  if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return obj;
+  const out = {};
+  for (const k of SC_PRIORITY_KEYS) {
+    if (Object.prototype.hasOwnProperty.call(obj, k)) {
+      out[k] = obj[k];
+    }
+  }
+  for (const [k, v] of Object.entries(obj)) {
+    if (!Object.prototype.hasOwnProperty.call(out, k)) {
+      out[k] = v;
+    }
+  }
+  return out;
 }
 
 function hasHighValueScFields(sc) {
@@ -548,9 +594,14 @@ function maybeMirrorStructuredContent(msg, toolName) {
 
   const sanitized = sanitizeStructuredContent(sc);
   if (!sanitized) return false;
-  let scJson = JSON.stringify(sanitized);
+  let scJson = JSON.stringify(reorderPriorityKeys(sanitized));
   if (scJson.length > scMaxChars) {
-    scJson = scJson.slice(0, scMaxChars) + '... [truncated]';
+    const markerReserve = 120;
+    const budget = Math.max(1000, scMaxChars - markerReserve);
+    const headLen = Math.floor(budget * 0.4);
+    const tailLen = budget - headLen;
+    const omitted = scJson.length - headLen - tailLen;
+    scJson = `${scJson.slice(0, headLen)}\n... [truncated ${omitted} middle chars of ${scJson.length} total; head=${headLen}, tail=${tailLen}] ...\n${scJson.slice(-tailLen)}`;
   }
 
   if (!Array.isArray(msg.result.content)) {

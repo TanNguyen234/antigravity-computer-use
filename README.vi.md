@@ -117,7 +117,7 @@ Mọi lệnh gọi MCP đều đi qua `scripts/pre-tool-use.mjs` trước khi ch
 
 | Tầng | Quyết định | Phạm vi kiểm soát |
 | :--- | :--- | :--- |
-| **Tầng 1** | `deny` *(Chặn vĩnh viễn)* | Trình quản lý mật khẩu (`1Password`, `Bitwarden`, `KeePassXC`, `LastPass`, `Credential Manager`), app ngân hàng & ví crypto, công cụ hệ thống (`regedit`, `UAC`, `Task Manager`, `Administrator: PowerShell`), phím tắt nguy hiểm (`Win+R`, `Win+X`, `Win+L`, `Alt+F4`, `Ctrl+Alt+Del`, `Ctrl+Shift+Esc`, `Shift+Del`) kể cả trong `run_steps` hoặc QuickJS `run_script`, và URL độc hại (`javascript:`, `ms-msdt:`, `search-ms:`, `data:text/html`) trong `launch_app`. |
+| **Tầng 1** | `deny` *(Chặn vĩnh viễn)* | Trình quản lý mật khẩu (`1Password`, `Bitwarden`, `KeePassXC`, `LastPass`, `Credential Manager`), app ngân hàng & ví crypto (URL trong `url`/`urls` và `launch_app.additional_arguments` được kiểm tra theo đúng hostname để không chặn nhầm đường dẫn thường), công cụ hệ thống (`regedit`, `UAC`, `Task Manager`, `Administrator: PowerShell`), phím tắt nguy hiểm (`Win+R`, `Win+X`, `Win+L`, `Alt+F4`, `Ctrl+Alt+Del`, `Ctrl+Shift+Esc`, `Shift+Del`) kể cả trong `run_steps` hoặc QuickJS `run_script`, và URL độc hại (`javascript:`, `ms-msdt:`, `search-ms:`, `data:text/html`) trong `launch_app`. |
 | **Tầng 2** | `allow` *(Tự động cho phép)* | Các thao tác chỉ đọc & kiểm tra trạng thái: `list_apps`, `list_windows`, `get_window_state`, `verify_state`, `zoom`, `health_report`, `scroll`/`move_cursor` phạm vi cửa sổ, và `run_steps` chỉ chứa kiểm tra. |
 | **Tầng 3** | `force_ask` *(Hỏi 1 lần/chat)* | Thao tác tương tác đầu tiên trong cuộc hội thoại sẽ hỏi xác nhận (gắn nhãn `[FOREGROUND FOCUS ESCALATION]` hoặc `[DESKTOP POINTER ESCALATION]` nếu có nâng quyền focus/chuột). Sau khi hoàn tất, các thao tác an toàn tiếp theo trong cùng đoạn chat sẽ tự chạy trong 24 giờ, trong khi Tầng 1 vẫn luôn bị chặn cứng. |
 
@@ -135,7 +135,7 @@ Mọi lệnh gọi MCP đều đi qua `scripts/pre-tool-use.mjs` trước khi ch
 | `AGY_BORDER_BADGE` | `true` | Hiện nhãn trạng thái nhỏ gọn (`bottom-right`, `bottom-left`, `top-right`). |
 | `AGY_BORDER_LABEL` | `Antigravity` | Chữ hiển thị trên nhãn viền. |
 | `AGY_BORDER_IDLE_MS` | `3500` | Tự ẩn viền sau khoảng thời gian chờ (ms). |
-| `AGY_SC_MAX_CHARS` | `12000` | Giới hạn ký tự khi phản chiếu `structuredContent`. |
+| `AGY_SC_MAX_CHARS` | `12000` | Giới hạn ký tự khi phản chiếu `structuredContent` (đưa key ưu tiên lên đầu, giữ nguyên field `*data*` dạng text thuần, và cắt 40% đầu + 60% cuối khi vượt ngưỡng). |
 
 ---
 

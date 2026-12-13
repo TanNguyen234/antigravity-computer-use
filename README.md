@@ -117,7 +117,7 @@ Every tool call passes through `scripts/pre-tool-use.mjs` before reaching `cua-d
 
 | Tier | Decision | What It Covers |
 | :--- | :--- | :--- |
-| **Tier 1** | `deny` *(Permanent)* | Password managers (`1Password`, `Bitwarden`, `KeePassXC`, `LastPass`, `Credential Manager`), banking & crypto wallet targets, admin/system tools (`regedit`, `UAC`, `Task Manager`, `Administrator: PowerShell`), dangerous hotkeys (`Win+R`, `Win+X`, `Win+L`, `Alt+F4`, `Ctrl+Alt+Del`, `Ctrl+Shift+Esc`, `Shift+Del`) even inside `run_steps` or QuickJS `run_script`, and dangerous URL schemes (`javascript:`, `ms-msdt:`, `search-ms:`, `data:text/html`) in `launch_app`. |
+| **Tier 1** | `deny` *(Permanent)* | Password managers (`1Password`, `Bitwarden`, `KeePassXC`, `LastPass`, `Credential Manager`), banking & crypto wallet targets (URLs inside `url`/`urls` and `launch_app.additional_arguments` are inspected strictly by hostname so benign paths aren't false-denied), admin/system tools (`regedit`, `UAC`, `Task Manager`, `Administrator: PowerShell`), dangerous hotkeys (`Win+R`, `Win+X`, `Win+L`, `Alt+F4`, `Ctrl+Alt+Del`, `Ctrl+Shift+Esc`, `Shift+Del`) even inside `run_steps` or QuickJS `run_script`, and dangerous URL schemes (`javascript:`, `ms-msdt:`, `search-ms:`, `data:text/html`) in `launch_app`. |
 | **Tier 2** | `allow` *(Auto)* | Pure inspection & verification calls: `list_apps`, `list_windows`, `get_window_state`, `verify_state`, `zoom`, `health_report`, background `scroll`/`move_cursor`, and check-only `run_steps`. |
 | **Tier 3** | `force_ask` *(Once/Chat)* | First mutating action in a conversation asks once for explicit approval (tagging `[FOREGROUND FOCUS ESCALATION]` or `[DESKTOP POINTER ESCALATION]` if requested). After `PostToolUse` succeeds, safe mutating actions in that same chat run smoothly for 24h while Tier 1 blocks remain enforced. |
 
@@ -139,7 +139,7 @@ Every tool call passes through `scripts/pre-tool-use.mjs` before reaching `cua-d
 | `AGY_BORDER_LABEL` | `Antigravity` | Badge label text. |
 | `AGY_BORDER_IDLE_MS` | `3500` | Auto-hide timeout (ms) after the last tool action. |
 | `AGY_BORDER_FOREGROUND_ONLY` | `false` | Show border only when the controlled window is in the foreground. |
-| `AGY_SC_MAX_CHARS` | `12000` | Max character budget when mirroring high-value `structuredContent`. |
+| `AGY_SC_MAX_CHARS` | `12000` | Max character budget when mirroring high-value `structuredContent` (places priority keys first, preserves plain-text `*data*` fields, and uses 40% head + 60% tail truncation). |
 
 ---
 

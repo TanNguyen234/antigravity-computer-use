@@ -51,7 +51,7 @@ rl.on('line', (line) => {
     return;
   }
   if (req.method === 'tools/call') {
-    const { name } = req.params;
+    const { name, arguments: a } = req.params;
     if (name === 'list_windows') {
       process.stdout.write(JSON.stringify({
         jsonrpc: '2.0',
@@ -65,6 +65,14 @@ rl.on('line', (line) => {
               ],
             }),
           }],
+        },
+      }) + '\\n');
+    } else if (name === 'get_window_state' && a && a.test_mode === 'text_snap') {
+      process.stdout.write(JSON.stringify({
+        jsonrpc: '2.0',
+        id: req.id,
+        result: {
+          content: [{ type: 'text', text: 'window_id=888456 pid=9911 snapshot_id=snap_win_42' }],
         },
       }) + '\\n');
     } else if (name === 'get_window_state') {
@@ -85,6 +93,34 @@ rl.on('line', (line) => {
           structuredContent: { ok: true, elapsed_ms: 14 },
         },
       }) + '\\n');
+    } else if (name === 'get_session') {
+      process.stdout.write(JSON.stringify({
+        jsonrpc: '2.0',
+        id: req.id,
+        result: {
+          content: [{ type: 'text', text: 'Session ok' }],
+          structuredContent: {
+            session: 's1',
+            table_data: 'Row 0: Metric=42.5, Status=OK\\n'.repeat(80),
+            screenshot_data: 'data:image/png;base64,' + 'A'.repeat(2000),
+            image_base64: 'iVBORw0KGgo' + 'B'.repeat(2000),
+          },
+        },
+      }) + '\\n');
+    } else if (name === 'verify_state' && a && a.test_mode === 'bulk') {
+      process.stdout.write(JSON.stringify({
+        jsonrpc: '2.0',
+        id: req.id,
+        result: {
+          content: [{ type: 'text', text: 'Verified bulk' }],
+          structuredContent: {
+            a_bulk_matches: 'HEAD_ROW_0_' + 'X'.repeat(14500) + '_TAIL_ROW_FINAL',
+            status: 'matched',
+            next_call: 'click_ok',
+            error: 'minor_warn',
+          },
+        },
+      }) + '\\n');
     } else if (name === 'verify_state') {
       process.stdout.write(JSON.stringify({
         jsonrpc: '2.0',
@@ -92,6 +128,14 @@ rl.on('line', (line) => {
         result: {
           content: [{ type: 'text', text: 'Verified' }],
           structuredContent: { status: 'matched', matches: [{ label: '84' }] },
+        },
+      }) + '\\n');
+    } else if (name === 'run_steps' && a && Array.isArray(a.steps) && a.steps.length > 0) {
+      process.stdout.write(JSON.stringify({
+        jsonrpc: '2.0',
+        id: req.id,
+        result: {
+          content: [{ type: 'text', text: 'run_steps ok' }],
         },
       }) + '\\n');
     } else if (name === 'run_steps') {
@@ -211,16 +255,58 @@ sendRpc({ jsonrpc: '2.0', id: 8, method: 'tools/call', params: { name: 'end_sess
 await waitForCount(8);
 console.log('[PASS] 08_end_session_emits_hide');
 
+// Test 10: looksLikeBase64Blob preserves plain-text *data* fields while omitting real base64
+sendRpc({ jsonrpc: '2.0', id: 9, method: 'tools/call', params: { name: 'get_session', arguments: { session: 's1' } } });
+await waitForCount(9);
+const sessionScText = (responses[8].result.content || []).find((c) => c.type === 'text' && c.text.startsWith('[structuredContent]\n')).text.slice('[structuredContent]\n'.length);
+const sessionSc = JSON.parse(sessionScText);
+assert.ok(typeof sessionSc.table_data === 'string' && sessionSc.table_data.includes('Metric=42.5'), 'Expected plain-text table_data preserved');
+assert.equal(sessionSc.screenshot_data, '[omitted base64]');
+assert.equal(sessionSc.image_base64, '[omitted base64]');
+console.log('[PASS] 10_sanitize_base64_only_not_plain_data_fields');
+
+// Test 11: maybeMirrorStructuredContent puts priority fields first and uses head+tail truncation
+sendRpc({ jsonrpc: '2.0', id: 10, method: 'tools/call', params: { name: 'verify_state', arguments: { pid: 7832, window_id: 591030, test_mode: 'bulk' } } });
+await waitForCount(10);
+const bulkScText = (responses[9].result.content || []).find((c) => c.type === 'text' && c.text.startsWith('[structuredContent]\n')).text;
+assert.ok(bulkScText.includes('"status":"matched"') && bulkScText.includes('"next_call":"click_ok"') && bulkScText.includes('"error":"minor_warn"'), 'Expected priority keys placed first and preserved');
+assert.ok(bulkScText.includes('HEAD_ROW_0_') && bulkScText.includes('_TAIL_ROW_FINAL'), 'Expected head+tail truncation to preserve both ends');
+console.log('[PASS] 11_structured_content_priority_keys_and_head_tail_truncation');
+
+// Test 12: resolveHwndFromArgs resolves HWND from run_steps shorthand even when first key is expect/primitive
+sendRpc({
+  jsonrpc: '2.0',
+  id: 11,
+  method: 'tools/call',
+  params: {
+    name: 'run_steps',
+    arguments: {
+      steps: [{ expect: [{ text: 'Ready' }], click: { window_id: 777123, x: 10, y: 10 } }],
+    },
+  },
+});
+await waitForCount(11);
+console.log('[PASS] 12_run_steps_nested_shorthand_hwnd_dispatched');
+
+// Test 13: Flexible snapshot_id fallback extraction for element_token overlay lookup
+sendRpc({ jsonrpc: '2.0', id: 12, method: 'tools/call', params: { name: 'get_window_state', arguments: { pid: 9911, window_id: 888456, test_mode: 'text_snap' } } });
+await waitForCount(12);
+sendRpc({ jsonrpc: '2.0', id: 13, method: 'tools/call', params: { name: 'click', arguments: { element_token: 'snap_win_42:7' } } });
+await waitForCount(13);
+console.log('[PASS] 13_flexible_snapshot_id_fallback_dispatched');
+
 child.stdin.end();
 const exitCode = await new Promise((resolve) => child.on('exit', resolve));
 assert.equal(exitCode, 0, `Expected wrapper exit 0, got ${exitCode}`);
 
 const overlayEvents = fs.readFileSync(overlayLogPath, 'utf8').trim().split('\n').map((l) => JSON.parse(l));
 assert.ok(overlayEvents.some((e) => e.cmd === 'show' && e.hwnd === 591030 && e.label === 'Antigravity' && e.isBrowser === false), 'Missing desktop show event for 591030');
+assert.ok(overlayEvents.some((e) => e.cmd === 'show' && e.hwnd === 777123), 'Missing run_steps shorthand show event for 777123');
+assert.ok(overlayEvents.some((e) => e.cmd === 'show' && e.hwnd === 888456), 'Missing flexible snapshot_id show event for 888456');
 const hideCount = overlayEvents.filter((e) => e.cmd === 'hide').length;
 assert.ok(hideCount >= 2, `Expected >=2 hide events (error + end_session), got ${hideCount}`);
 assert.ok(overlayEvents.some((e) => e.cmd === 'quit'), 'Missing quit event on EOF');
 console.log('[PASS] 09_overlay_desktop_events_verified');
 
 fs.rmSync(tmpDir, { recursive: true, force: true });
-console.log('SUMMARY: passed=9 failed=0');
+console.log('SUMMARY: passed=13 failed=0');

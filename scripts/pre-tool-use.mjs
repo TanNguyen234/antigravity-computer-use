@@ -166,6 +166,21 @@ function extractTargetSurfaceText(node, effectiveTool, fallbackRaw) {
       parts.push(t);
     }
   }
+  function pushTargetArg(raw) {
+    if (typeof raw !== 'string') return;
+    const t = raw.trim();
+    if (!t) return;
+    if (/^https?:\/\//i.test(t)) {
+      pushUrlHost(t);
+      return;
+    }
+    const flagUrl = t.match(/^--?[a-z0-9_-]+=(https?:\/\/\S+)$/i);
+    if (flagUrl) {
+      pushUrlHost(flagUrl[1]);
+      return;
+    }
+    parts.push(t);
+  }
   function walk(cur, currentTool) {
     if (cur === null || cur === undefined) return;
     if (Array.isArray(cur)) {
@@ -179,6 +194,10 @@ function extractTargetSurfaceText(node, effectiveTool, fallbackRaw) {
         if (lk === 'url' || lk === 'urls') {
           if (typeof v === 'string') pushUrlHost(v);
           else if (Array.isArray(v)) v.forEach((u) => pushUrlHost(String(u)));
+        } else if (lk === 'additional_arguments') {
+          if (typeof v === 'string') pushTargetArg(v);
+          else if (Array.isArray(v)) v.forEach((x) => { if (typeof x === 'string') pushTargetArg(x); });
+          else walk(v, stepTool);
         } else if (TARGET_FIELD_KEYS.has(lk) || (lk === 'name' && stepTool === 'launch_app')) {
           if (typeof v === 'string') parts.push(v);
           else if (Array.isArray(v)) v.forEach((x) => { if (typeof x === 'string') parts.push(x); });
