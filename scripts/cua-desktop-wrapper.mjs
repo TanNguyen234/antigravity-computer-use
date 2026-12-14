@@ -22,7 +22,8 @@ const borderBadge = process.env.AGY_BORDER_BADGE || 'true';
 const borderBadgePos = process.env.AGY_BORDER_BADGE_POS || 'bottom-right';
 const borderFgOnly = process.env.AGY_BORDER_FOREGROUND_ONLY || 'false';
 const baseLabel = (process.env.AGY_BORDER_LABEL || 'Antigravity').trim() || 'Antigravity';
-const idleMs = Math.max(500, parseInt(process.env.AGY_BORDER_IDLE_MS || '3500', 10) || 3500);
+const idleMs = Math.max(500, parseInt(process.env.AGY_BORDER_IDLE_MS || '30000', 10) || 30000);
+const COMPILE_RETRY_COOLDOWN_MS = 30000;
 const compactTools = !['false', '0', 'off'].includes(String(process.env.AGY_COMPACT_TOOLS || 'true').toLowerCase());
 const scMaxChars = Math.max(2000, parseInt(process.env.AGY_SC_MAX_CHARS || '12000', 10) || 12000);
 
@@ -71,8 +72,10 @@ function findWindowsCsc() {
 }
 
 let cachedOverlayExePath = null;
-let overlayCompileAttempted = false;
+let overlayCompileAttemptedAt = 0;
 let overlayCompileInFlight = false;
+let pendingOverlayAfterCompile = null;
+let pendingOverlayAfterCompileAt = 0;
 
 function getCachedOverlayExePath() {
   if (cachedOverlayExePath) return cachedOverlayExePath;
@@ -87,8 +90,11 @@ function getCachedOverlayExePath() {
 }
 
 function triggerOverlayCompileAsync() {
-  if (overlayCompileAttempted || overlayCompileInFlight || process.platform !== 'win32') return;
-  overlayCompileAttempted = true;
+  if (overlayCompileInFlight || process.platform !== 'win32') return;
+  if (overlayCompileAttemptedAt && (Date.now() - overlayCompileAttemptedAt) < COMPILE_RETRY_COOLDOWN_MS) {
+    return;
+  }
+  overlayCompileAttemptedAt = Date.now();
   const csc = findWindowsCsc();
   const outExe = getCachedOverlayExePath();
   if (!csc || !outExe || !fs.existsSync(OVERLAY_CS_PATH)) return;
@@ -116,6 +122,15 @@ function triggerOverlayCompileAsync() {
             fs.unlinkSync(tmpExe);
           }
         } catch { /* ignore rename race */ }
+        if (
+          pendingOverlayAfterCompile &&
+          !shuttingDown &&
+          (Date.now() - pendingOverlayAfterCompileAt) < 15000
+        ) {
+          const replayObj = pendingOverlayAfterCompile;
+          pendingOverlayAfterCompile = null;
+          sendOverlay(replayObj);
+        }
       } else {
         try { if (fs.existsSync(tmpExe)) fs.unlinkSync(tmpExe); } catch { /* ignore */ }
       }
@@ -200,6 +215,12 @@ function ensureOverlay() {
 
 function sendOverlay(obj) {
   if (!borderEnabled) return;
+  if (obj.cmd === 'show') {
+    pendingOverlayAfterCompile = obj;
+    pendingOverlayAfterCompileAt = Date.now();
+  } else if (obj.cmd === 'hide' || obj.cmd === 'quit') {
+    pendingOverlayAfterCompile = null;
+  }
   const ov = obj.cmd === 'quit' ? overlay : ensureOverlay();
   if (!ov || !ov.stdin || ov.stdin.destroyed || !ov.stdin.writable) return;
   try {

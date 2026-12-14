@@ -134,7 +134,7 @@ Mọi lệnh gọi MCP đều đi qua `scripts/pre-tool-use.mjs` trước khi ch
 | `AGY_BORDER_COLOR_END` | `#6366F1` | Màu kết thúc của viền gradient (hex). |
 | `AGY_BORDER_BADGE` | `true` | Hiện nhãn trạng thái nhỏ gọn (`bottom-right`, `bottom-left`, `top-right`). |
 | `AGY_BORDER_LABEL` | `Antigravity` | Chữ hiển thị trên nhãn viền. |
-| `AGY_BORDER_IDLE_MS` | `3500` | Tự ẩn viền sau khoảng thời gian chờ (ms). |
+| `AGY_BORDER_IDLE_MS` | `30000` | Tự ẩn viền sau khoảng thời gian chờ (ms). |
 | `AGY_SC_MAX_CHARS` | `12000` | Giới hạn ký tự khi phản chiếu `structuredContent` (đưa key ưu tiên lên đầu, giữ nguyên field `*data*` dạng text thuần, và cắt 40% đầu + 60% cuối khi vượt ngưỡng). |
 
 ---

@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import {
   classifyExecution,
   extractComputerUseCall,
+  extractConversationId,
   hasActiveGrant,
   isPlainObject,
 } from './grant-store.mjs';
@@ -98,40 +99,47 @@ function getScriptDangerousHotkeyMatch(scriptText) {
   return null;
 }
 
-function getDangerousUrlMatch(node, argsJson) {
+function getDangerousUrlMatch(node, argsJson, unparseableStringArgs = false) {
   const urlValues = [];
-  function walk(cur) {
+  function walk(cur, keyName = '') {
     if (cur === null || cur === undefined) return;
     if (Array.isArray(cur)) {
-      for (const item of cur) walk(item);
+      for (const item of cur) walk(item, keyName);
       return;
     }
     if (isPlainObject(cur)) {
       for (const [p, val] of Object.entries(cur)) {
-        if (p === 'url' || p === 'urls') {
+        const lp = p.toLowerCase();
+        if (lp === 'url' || lp === 'urls' || lp === 'additional_arguments') {
           if (typeof val === 'string') urlValues.push(val);
           else if (Array.isArray(val)) {
             for (const u of val) {
               if (u !== null && u !== undefined) urlValues.push(String(u));
             }
           }
-        } else {
-          walk(val);
+        } else if (lp !== 'text' && lp !== 'prompt_text' && lp !== 'value' && lp !== 'query') {
+          walk(val, lp);
         }
       }
+    } else if (typeof cur === 'string' && keyName !== 'text' && keyName !== 'prompt_text' && keyName !== 'value' && keyName !== 'query') {
+      urlValues.push(cur);
     }
   }
   walk(node);
 
   for (const u of urlValues) {
     const trimmed = u.trim();
-    const m = trimmed.match(/^(javascript|vbscript|ms-msdt|search-ms):/i);
+    const m = trimmed.match(/(?:^|[\s=/])(javascript|vbscript|ms-msdt|search-ms):/i);
     if (m) return `${m[1].toLowerCase()}:`;
-    if (/^data:text\/html/i.test(trimmed)) return 'data:text/html';
+    if (/(?:^|[\s=/])data:text\/html/i.test(trimmed)) return 'data:text/html';
   }
 
-  const rawMatch = argsJson.match(/(javascript:|vbscript:|data:text\/html|ms-msdt:|search-ms:)/i);
-  if (rawMatch) return rawMatch[1].toLowerCase();
+  const allowStructuredRawFallback =
+    unparseableStringArgs || (!isPlainObject(node) && !Array.isArray(node));
+  if (allowStructuredRawFallback) {
+    const rawMatch = argsJson.match(/(javascript:|vbscript:|data:text\/html|ms-msdt:|search-ms:)/i);
+    if (rawMatch) return rawMatch[1].toLowerCase();
+  }
   return null;
 }
 
@@ -141,8 +149,10 @@ const STRICT_GLOBAL_SENSITIVE_PATTERNS = [
   /administrator:\s*(command\s*prompt|windows\s*powershell|cmd|powershell)/i,
 ];
 
+const BENIGN_PUBLIC_DATA_HOST_RE = /^(?:data|data-stream|testnet|developers)\.binance\.(?:vision|com)$/i;
+
 const TARGET_SCOPED_SENSITIVE_PATTERNS = [
-  /\b(vietcombank|vcb\s*digibank|techcombank|mbbank|mb\s*bank|acb\b|bidv\b|vietinbank|tpbank|vpbank|sacombank|agribank|momo\b|zalopay|vnpay|paypal|stripe\s*dashboard|binance|okx\b|bybit|metamask|phantom\b|rabby\b|ledger\s*live|trezor|exodus)\b/i,
+  /\b(vietcombank|vcb\s*digibank|techcombank|mbbank|mb\s*bank|acb\b|bidv\b|vietinbank|tpbank|vpbank|sacombank|agribank|hdbank|ocb|vib|shb|seabank|msb|eximbank|timo|cake\.vn|momo\b|zalopay|vnpay|vnpayment|shopeepay|paypal|wise\.com|payoneer|(?:dashboard|checkout|billing)\.stripe\.com|\bstripe\s*dashboard\b|pay\.google\.com|payments\.google\.com|binance|coinbase|kraken|kucoin|bitget|mexc|okx\b|bybit|metamask|phantom\b|rabby\b|ledger\s*live|trezor|exodus)\b/i,
   /\buac\b/i,
 ];
 
@@ -160,8 +170,9 @@ function extractTargetSurfaceText(node, effectiveTool, fallbackRaw) {
     if (!t) return;
     try {
       const u = new URL(t);
-      if (u.hostname) parts.push(u.hostname);
-      else parts.push(t);
+      if (u.hostname) {
+        if (!BENIGN_PUBLIC_DATA_HOST_RE.test(u.hostname)) parts.push(u.hostname);
+      } else parts.push(t);
     } catch {
       parts.push(t);
     }
@@ -279,7 +290,7 @@ try {
     }
   }
 
-  const dangerousUrl = getDangerousUrlMatch(parsedArgs, argsJson);
+  const dangerousUrl = getDangerousUrlMatch(parsedArgs, argsJson, unparseableStringArgs);
   if (dangerousUrl) {
     writeDecision('deny', `Blocked by Computer-Use PreToolUse gate: dangerous URL [${dangerousUrl}] is prohibited.`);
   }
@@ -296,7 +307,7 @@ try {
   }
 
   // Tier 3: Once-per-conversation approval
-  if (hasActiveGrant(payload.conversationId)) {
+  if (hasActiveGrant(extractConversationId(payload))) {
     writeDecision('allow');
   }
 

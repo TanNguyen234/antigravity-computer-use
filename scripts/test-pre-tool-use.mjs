@@ -229,6 +229,20 @@ assertCase('22c_no_deny_launch_app_flag_url_github_phantom', mcpPayload('launch_
 assertCase('23a_no_false_fg_tag_in_typed_text', mcpPayload('type_text', { pid: 1, window_id: 2, text: 'doc says delivery_mode: "foreground" and scope: "desktop"' }), 'force_ask', null, /FOREGROUND FOCUS ESCALATION|DESKTOP POINTER ESCALATION/);
 assertCase('23b_real_fg_property_still_tagged', mcpPayload('type_text', { pid: 1, window_id: 2, text: 'hello', delivery_mode: 'foreground' }), 'force_ask', /\[FOREGROUND FOCUS ESCALATION\]/);
 
+// 24. Hardened Stripe/Google Pay hosts, Binance testnet/public allowlist, safe typed javascript: text, and failed post-hook isolation
+assertCase('24a_deny_stripe_dashboard_url', mcpPayload('launch_app', { path: 'chrome.exe', additional_arguments: ['https://dashboard.stripe.com/payments'] }), 'deny');
+assertCase('24b_deny_google_pay_url', mcpPayload('launch_app', { path: 'chrome.exe', additional_arguments: ['https://pay.google.com/'] }), 'deny');
+assertCase('24c_allow_binance_testnet_url', mcpPayload('launch_app', { path: 'chrome.exe', additional_arguments: ['https://testnet.binance.vision/'] }), 'force_ask');
+assertCase('24d_allow_type_text_mentioning_javascript', mcpPayload('type_text', { pid: 1, window_id: 2, text: 'javascript:void(0) is a bookmarklet' }), 'force_ask');
+
+const convC = 'cu-conv-fail-9999';
+invokePostHookRaw(JSON.stringify({
+  conversation_id: convC,
+  toolCall: { name: 'call_mcp_tool', args: { ServerName: 'computer-use_cua-desktop', ToolName: 'click', Arguments: { pid: 1, x: 1, y: 1 } } },
+  result: { isError: true, content: [{ type: 'text', text: 'refused (consent)' }], structuredContent: { status: 'refused' } },
+}));
+assertCase('24e_failed_post_tool_result_does_not_grant', mcpPayload('click', { pid: 1, x: 1, y: 1 }, 'computer-use_cua-desktop', convC), 'force_ask');
+
 fs.rmSync(isolatedPluginData, { recursive: true, force: true });
 
 const elapsedMs = Math.round(performance.now() - t0);

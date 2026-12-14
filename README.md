@@ -137,7 +137,7 @@ Every tool call passes through `scripts/pre-tool-use.mjs` before reaching `cua-d
 | `AGY_BORDER_COLOR_END` | `#6366F1` | Secondary gradient border color (hex). |
 | `AGY_BORDER_BADGE` | `true` | Show discreet status badge pill (`bottom-right`, `bottom-left`, or `top-right`). |
 | `AGY_BORDER_LABEL` | `Antigravity` | Badge label text. |
-| `AGY_BORDER_IDLE_MS` | `3500` | Auto-hide timeout (ms) after the last tool action. |
+| `AGY_BORDER_IDLE_MS` | `30000` | Auto-hide timeout (ms) after the last tool action. |
 | `AGY_BORDER_FOREGROUND_ONLY` | `false` | Show border only when the controlled window is in the foreground. |
 | `AGY_SC_MAX_CHARS` | `12000` | Max character budget when mirroring high-value `structuredContent` (places priority keys first, preserves plain-text `*data*` fields, and uses 40% head + 60% tail truncation). |
 
